@@ -290,7 +290,6 @@ function renderSaves() {
 
         label.append(
             checkbox,
-            document.createTextNode(' Treinada')
         );
 
         card.append(button, label);
