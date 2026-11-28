@@ -753,15 +753,11 @@ document.querySelector('#importFile').addEventListener(
     }
 );
 
-// Limpa o histórico restaurando a mensagem inicial do HTML.
-const emptyLogMessage = document.querySelector('#logEntries .help');
-
+// Limpa o histórico de rolagens.
 document.querySelector('#clearLog').addEventListener(
     'click',
     () => {
-        document.querySelector('#logEntries').replaceChildren(
-            emptyLogMessage.cloneNode(true)
-        );
+        document.querySelector('#logEntries').replaceChildren();
     }
 );
 
