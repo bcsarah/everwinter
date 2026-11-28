@@ -11,52 +11,52 @@
     </head>
 
     <body>
-        <header class="topbar">
-            <div class="brand">
-                <span class="eyebrow">Ficha de personagem</span>
+        <header class="barraSuperior">
+            <div class="marca">
+                <span class="sobreTitulo">Ficha de personagem</span>
                 <h1>Everwinter</h1>
             </div>
 
-            <div class="actions">
-                <button id="exportBtn" class="button primary">
+            <div class="acoes">
+                <button id="botaoExportar" class="botao primario">
                     Exportar
                 </button>
 
-                <label class="button secondary file-button" for="importFile">
+                <label class="botao secundario botaoArquivo" for="arquivoImportar">
                     Importar
                 </label>
 
                 <input
-                    id="importFile"
+                    id="arquivoImportar"
                     type="file"
                     accept=".json,application/json"
                     hidden
                 >
 
-                <button id="resetBtn" class="button danger">
+                <button id="botaoNovo" class="botao perigo">
                     Nova ficha
                 </button>
             </div>
         </header>
 
-        <main class="layout">
-            <section class="panel">
+        <main class="grade">
+            <section class="painel">
                 <h2>Identidade</h2>
 
-                <div class="fields identity-fields">
+                <div class="campos camposIdentidade">
                     <label>
                         Nome
-                        <input data-field="name" autocomplete="off">
+                        <input data-campo="nome" autocomplete="off">
                     </label>
 
                     <label>
                         Raça
-                        <input data-field="race">
+                        <input data-campo="raca">
                     </label>
 
                     <label>
                         Classe
-                        <select data-field="class">
+                        <select data-campo="classe">
                             <option value="" disabled>Selecione</option>
                             <option>Guerreiro</option>
                             <option>Patrulheiro</option>
@@ -69,155 +69,155 @@
 
                     <label>
                         XP
-                        <input data-field="xp" type="number" min="0" step="5" value="0">
+                        <input data-campo="xp" type="number" min="0" step="5" value="0">
                     </label>
 
-                    <label class="level-field">
+                    <label class="campoNivel">
                         Nível
-                        <input id="levelDisplay" value="1" readonly>
+                        <input id="exibicaoNivel" value="1" readonly>
                     </label>
                 </div>
             </section>
 
-            <section class="panel">
+            <section class="painel">
                 <h2>Recursos</h2>
 
-                <div class="resource-grid">
+                <div class="gradeRecursos">
                     <label>
                         PV atuais
-                        <input data-field="currentHp" type="number" min="0">
+                        <input data-campo="pvAtuais" type="number" min="0">
                     </label>
 
                     <label>
                         PV máximos
-                        <input data-field="maxHp" type="number" min="0">
+                        <input data-campo="pvMaximos" type="number" min="0">
                     </label>
 
                     <label>
                         PM atuais
-                        <input data-field="currentMp" type="number" min="0">
+                        <input data-campo="pmAtuais" type="number" min="0">
                     </label>
 
                     <label>
                         PM máximos
-                        <input data-field="maxMp" type="number" min="0">
+                        <input data-campo="pmMaximos" type="number" min="0">
                     </label>
 
                     <label>
                         Defesa
-                        <input data-field="defense" type="number" min="0">
+                        <input data-campo="defesa" type="number" min="0">
                     </label>
 
                     <label>
                         RD
-                        <input data-field="damageReduction" type="number" min="0">
+                        <input data-campo="reducaoDano" type="number" min="0">
                     </label>
 
                     <label>
                         Réis
-                        <input data-field="money" type="number" min="0">
+                        <input data-campo="reis" type="number" min="0">
                     </label>
                 </div>
             </section>
 
-            <section class="panel">
+            <section class="painel">
                 <h2>Atributos</h2>
-                <div id="attributes" class="attribute-grid"></div>
+                <div id="atributos" class="gradeAtributos"></div>
             </section>
 
-            <section class="panel">
+            <section class="painel">
                 <h2>Perícias</h2>
-                <div id="skills" class="skill-grid"></div>
+                <div id="pericias" class="gradePericias"></div>
             </section>
 
-            <section class="panel">
+            <section class="painel">
                 <h2>Combate</h2>
-                <div id="combatSkills" class="skill-grid"></div>
+                <div id="periciasCombate" class="gradePericias"></div>
             </section>
 
-            <section class="panel">
+            <section class="painel">
                 <h2>Salvaguardas</h2>
-                <div id="saves" class="save-grid"></div>
+                <div id="salvaguardas" class="gradeSalvaguardas"></div>
             </section>
 
-            <section class="panel">
+            <section class="painel">
                 <h2>Inventário</h2>
 
-                <div class="text-block">
+                <div class="blocoTexto">
                     <h3>Equipamentos</h3>
                     <label>
                         <textarea
-                            data-field="equipment"
+                            data-campo="equipamentos"
                             rows="4"
                         ></textarea>
                     </label>
                 </div>
 
-                <div class="text-block">
+                <div class="blocoTexto">
                     <h3>Inventário</h3>
                     <label>
                         <textarea
-                            data-field="inventory"
+                            data-campo="inventario"
                             rows="5"
                         ></textarea>
                     </label>
                 </div>
             </section>
 
-            <section class="panel">
+            <section class="painel">
                 <h2>Magias</h2>
 
-                <div class="magic-grid">
+                <div class="gradeMagias">
                     <label>
                         Círculo 0
-                        <textarea data-magic="0" rows="3"></textarea>
+                        <textarea data-magia="0" rows="3"></textarea>
                     </label>
 
                     <label>
                         Círculo 1
-                        <textarea data-magic="1" rows="3"></textarea>
+                        <textarea data-magia="1" rows="3"></textarea>
                     </label>
 
                     <label>
                         Círculo 2
-                        <textarea data-magic="2" rows="3"></textarea>
+                        <textarea data-magia="2" rows="3"></textarea>
                     </label>
 
                     <label>
                         Círculo 3
-                        <textarea data-magic="3" rows="3"></textarea>
+                        <textarea data-magia="3" rows="3"></textarea>
                     </label>
 
                     <label>
                         Círculo 4
-                        <textarea data-magic="4" rows="3"></textarea>
+                        <textarea data-magia="4" rows="3"></textarea>
                     </label>
 
                     <label>
                         Círculo 5
-                        <textarea data-magic="5" rows="3"></textarea>
+                        <textarea data-magia="5" rows="3"></textarea>
                     </label>
                 </div>
             </section>
 
-            <section class="panel notes-panel">
+            <section class="painel painelAnotacoes">
                 <h2>Anotações</h2>
 
                 <label>
-                    <textarea data-field="notes" rows="7"></textarea>
+                    <textarea data-campo="anotacoes" rows="7"></textarea>
                 </label>
             </section>
         </main>
 
-        <aside class="roll-log" aria-live="polite">
-            <div class="log-header">
+        <aside class="registroRolagens" aria-live="polite">
+            <div class="cabecalhoRegistro">
                 <strong>Rolagens</strong>
-                <button id="clearLog" class="button secondary small">
+                <button id="botaoLimparRegistro" class="botao secundario pequeno">
                     Limpar
                 </button>
             </div>
 
-            <div id="logEntries"></div>
+            <div id="entradasRegistro"></div>
         </aside>
 
         <script src="script/script.js"></script>

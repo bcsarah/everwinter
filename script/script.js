@@ -1,15 +1,16 @@
 // Everwinter: estado da ficha, regras de rolagem e persistência local.
 
-const STORAGE_KEY = 'everwinter-character-v5';
+const CHAVE_ARMAZENAMENTO = 'everwinter-personagem-v5';
+const CHAVE_ANTIGA = 'everwinter-character-v5';
 
-const ATTRIBUTE_NAMES = {
+const NOMES_ATRIBUTOS = {
     FIS: 'Físico',
     AGI: 'Agilidade',
     INT: 'Intelecto',
     PRE: 'Presença'
 };
 
-const SKILLS = [
+const PERICIAS = [
     ['Atletismo', 'FIS'],
     ['Acrobacia', 'AGI'],
     ['Furtividade', 'AGI'],
@@ -28,64 +29,64 @@ const SKILLS = [
     ['Intuição', 'PRE']
 ];
 
-const COMBAT_SKILLS = [
+const PERICIAS_COMBATE = [
     ['Luta', 'FIS/AGI'],
     ['Pontaria', 'AGI'],
     ['Magia', 'INT/PRE']
 ];
 
-const SAVES = [
+const SALVAGUARDAS = [
     ['Física', 'FIS'],
     ['Reflexos', 'AGI'],
     ['Mental', 'INT'],
     ['Social', 'PRE']
 ];
 
-const XP_TABLE = [
+const TABELA_XP = [
     0, 100, 250, 450, 700,
     1000, 1400, 1900, 2500, 3200
 ];
 
-const DICE = ['d4', 'd6', 'd8', 'd10', 'd12'];
+const DADOS = ['d4', 'd6', 'd8', 'd10', 'd12'];
 
-let character = defaultCharacter();
+let personagem = personagemPadrao();
 
 // Define a estrutura padrão da ficha.
-function defaultCharacter() {
+function personagemPadrao() {
     return {
-        name: '',
-        class: '',
-        race: '',
+        nome: '',
+        classe: '',
+        raca: '',
         xp: 0,
 
-        attributes: {
+        atributos: {
             FIS: 0,
             AGI: 0,
             INT: 0,
             PRE: 0
         },
 
-        skills: {},
+        pericias: {},
 
-        trainedSaves: {
+        salvaguardasTreinadas: {
             Física: false,
             Reflexos: false,
             Mental: false,
             Social: false
         },
 
-        currentHp: 0,
-        maxHp: 0,
-        currentMp: 0,
-        maxMp: 0,
-        defense: 0,
-        damageReduction: 0,
-        money: 0,
+        pvAtuais: 0,
+        pvMaximos: 0,
+        pmAtuais: 0,
+        pmMaximos: 0,
+        defesa: 0,
+        reducaoDano: 0,
+        reis: 0,
 
-        equipment: '',
-        inventory: '',
+        equipamentos: '',
+        inventario: '',
 
-        spells: {
+        magias: {
             0: '',
             1: '',
             2: '',
@@ -94,675 +95,710 @@ function defaultCharacter() {
             5: ''
         },
 
-        notes: ''
+        anotacoes: ''
     };
 }
 
+// Converte fichas antigas para os nomes atuais dos campos.
+function migrarChavesAntigas(dados) {
+    const mapa = {
+        name: 'nome',
+        class: 'classe',
+        race: 'raca',
+        currentHp: 'pvAtuais',
+        maxHp: 'pvMaximos',
+        currentMp: 'pmAtuais',
+        maxMp: 'pmMaximos',
+        defense: 'defesa',
+        damageReduction: 'reducaoDano',
+        money: 'reis',
+        equipment: 'equipamentos',
+        inventory: 'inventario',
+        spells: 'magias',
+        notes: 'anotacoes',
+        skills: 'pericias',
+        attributes: 'atributos',
+        trainedSaves: 'salvaguardasTreinadas'
+    };
+
+    const migrados = { ...dados };
+
+    Object.entries(mapa).forEach(([antiga, nova]) => {
+        if (!(nova in migrados) && antiga in migrados) {
+            migrados[nova] = migrados[antiga];
+        }
+    });
+
+    return migrados;
+}
+
 // Normaliza fichas importadas e preenche campos ausentes.
-function normalizeCharacter(data) {
-    const base = defaultCharacter();
+function normalizarPersonagem(dados) {
+    dados = migrarChavesAntigas(dados);
+    const base = personagemPadrao();
 
     return {
         ...base,
-        ...data,
+        ...dados,
 
-        attributes: {
-            ...base.attributes,
-            ...(data.attributes || {})
+        atributos: {
+            ...base.atributos,
+            ...(dados.atributos || {})
         },
 
-        skills: {
-            ...base.skills,
-            ...(data.skills || {})
+        pericias: {
+            ...base.pericias,
+            ...(dados.pericias || {})
         },
 
-        trainedSaves: {
-            ...base.trainedSaves,
-            ...(data.trainedSaves || {})
+        salvaguardasTreinadas: {
+            ...base.salvaguardasTreinadas,
+            ...(dados.salvaguardasTreinadas || {})
         },
 
-        spells: {
-            ...base.spells,
-            ...(data.spells || {})
+        magias: {
+            ...base.magias,
+            ...(dados.magias || {})
         }
     };
 }
 
 // Converte pontos em dados.
-function dieFromPoints(points) {
-    const index = Math.max(
+function dadoPorPontos(pontos) {
+    const indice = Math.max(
         0,
-        Math.min(4, Number(points) || 0)
+        Math.min(4, Number(pontos) || 0)
     );
 
-    return DICE[index];
+    return DADOS[indice];
 }
 
-function attributePoints(key) {
-    return Number(character.attributes[key]) || 0;
+function pontosAtributo(chave) {
+    return Number(personagem.atributos[chave]) || 0;
 }
 
-function attributeDie(key) {
-    return dieFromPoints(attributePoints(key));
+function dadoAtributo(chave) {
+    return dadoPorPontos(pontosAtributo(chave));
 }
 
-function skillPoints(name) {
-    return Number(character.skills[name]) || 0;
+function pontosPericia(nome) {
+    return Number(personagem.pericias[nome]) || 0;
 }
 
-function skillDie(name) {
-    return dieFromPoints(skillPoints(name));
+function dadoPericia(nome) {
+    return dadoPorPontos(pontosPericia(nome));
 }
 
 // Calcula o nível exclusivamente pelo XP.
-function levelFromXP(xp) {
-    let level = 1;
+function nivelPorXP(xp) {
+    let nivel = 1;
 
-    XP_TABLE.forEach((threshold, index) => {
-        if (Number(xp) >= threshold) {
-            level = index + 1;
+    TABELA_XP.forEach((limite, indice) => {
+        if (Number(xp) >= limite) {
+            nivel = indice + 1;
         }
     });
 
-    return Math.min(10, level);
+    return Math.min(10, nivel);
 }
 
 // Cria os atributos com rolagem clicável e pontos centralizados.
-function renderAttributes() {
-    const root = document.querySelector('#attributes');
+function renderizarAtributos() {
+    const raiz = document.querySelector('#atributos');
 
-    root.innerHTML = '';
+    raiz.innerHTML = '';
 
-    Object.entries(ATTRIBUTE_NAMES).forEach(([key, name]) => {
-        const card = document.createElement('div');
+    Object.entries(NOMES_ATRIBUTOS).forEach(([chave, nome]) => {
+        const cartao = document.createElement('div');
 
-        card.className = 'attribute-card';
+        cartao.className = 'cartaoAtributo';
 
-        card.innerHTML = `
+        cartao.innerHTML = `
             <button
-                class="attribute-roll"
-                data-roll-attribute="${key}"
-                aria-label="Rolar ${name}"
+                class="botaoAtributo"
+                data-rolar-atributo="${chave}"
+                aria-label="Rolar ${nome}"
             >
-                <span class="attribute-name">
-                    ${name} (${key})
+                <span class="nomeAtributo">
+                    ${nome} (${chave})
                 </span>
 
-                <span class="die-label">
-                    ${attributeDie(key)}
+                <span class="etiquetaDado">
+                    ${dadoAtributo(chave)}
                 </span>
             </button>
 
-            <div class="attribute-points">
+            <div class="pontosAtributo">
                 <input
-                    data-attribute="${key}"
-                    aria-label="Pontos de ${name}"
+                    data-atributo="${chave}"
+                    aria-label="Pontos de ${nome}"
                     type="number"
                     min="0"
                     max="4"
-                    value="${attributePoints(key)}"
+                    value="${pontosAtributo(chave)}"
                 >
             </div>
         `;
 
-        root.append(card);
+        raiz.append(cartao);
     });
 }
 
 // Monta perícias comuns e de combate.
-function renderSkills(list, rootId) {
-    const root = document.querySelector(rootId);
+function renderizarPericias(lista, idRaiz) {
+    const raiz = document.querySelector(idRaiz);
 
-    root.innerHTML = '';
+    raiz.innerHTML = '';
 
-    list.forEach(([name, attribute]) => {
-        const card = document.createElement('div');
+    lista.forEach(([nome, atributo]) => {
+        const cartao = document.createElement('div');
 
-        card.className = 'skill-card';
+        cartao.className = 'cartaoPericia';
 
-        const button = document.createElement('button');
+        const botao = document.createElement('button');
 
-        button.className = 'roll-button';
-        button.dataset.roll = name;
-        button.dataset.attribute = attribute;
+        botao.className = 'botaoRolagem';
+        botao.dataset.rolar = nome;
+        botao.dataset.atributo = atributo;
 
-        button.innerHTML = `
-            <span class="roll-name">
-                ${name} <small>(${attribute})</small>
+        botao.innerHTML = `
+            <span class="nomeRolagem">
+                ${nome} <small>(${atributo})</small>
             </span>
-            <strong>${skillDie(name)}</strong>
+            <strong>${dadoPericia(nome)}</strong>
         `;
 
-        const label = document.createElement('label');
+        const etiqueta = document.createElement('label');
 
-        label.className = 'skill-points';
+        etiqueta.className = 'pontosPericia';
 
-        label.innerHTML = `
+        etiqueta.innerHTML = `
             <input
-                data-skill-points="${name}"
-                aria-label="Pontos em ${name}"
+                data-pontos-pericia="${nome}"
+                aria-label="Pontos em ${nome}"
                 type="number"
                 min="0"
                 max="4"
-                value="${skillPoints(name)}"
+                value="${pontosPericia(nome)}"
             >
         `;
 
-        card.append(button, label);
-        root.append(card);
+        cartao.append(botao, etiqueta);
+        raiz.append(cartao);
     });
 }
 
-// Monta salvaguardas com checkbox centralizada.
-function renderSaves() {
-    const root = document.querySelector('#saves');
+// Monta salvaguardas com caixa de seleção centralizada.
+function renderizarSalvaguardas() {
+    const raiz = document.querySelector('#salvaguardas');
 
-    root.innerHTML = '';
+    raiz.innerHTML = '';
 
-    SAVES.forEach(([name, key]) => {
-        const card = document.createElement('div');
+    SALVAGUARDAS.forEach(([nome, chave]) => {
+        const cartao = document.createElement('div');
 
-        card.className = 'save-card';
+        cartao.className = 'cartaoSalvaguarda';
 
-        const button = document.createElement('button');
+        const botao = document.createElement('button');
 
-        button.className = 'roll-button save-roll';
-        button.dataset.saveRoll = name;
-        button.dataset.attribute = key;
+        botao.className = 'botaoRolagem botaoSalvaguarda';
+        botao.dataset.rolarSalvaguarda = nome;
+        botao.dataset.atributo = chave;
 
-        const diceText = character.trainedSaves[name]
-            ? `${attributeDie(key)} / ${attributeDie(key)}`
-            : attributeDie(key);
+        const textoDado = personagem.salvaguardasTreinadas[nome]
+            ? `${dadoAtributo(chave)} / ${dadoAtributo(chave)}`
+            : dadoAtributo(chave);
 
-        button.innerHTML = `
-            <span class="roll-name">
-                ${name} <small>(${key})</small>
+        botao.innerHTML = `
+            <span class="nomeRolagem">
+                ${nome} <small>(${chave})</small>
             </span>
-            <strong>${diceText}</strong>
+            <strong>${textoDado}</strong>
         `;
 
-        const label = document.createElement('label');
+        const etiqueta = document.createElement('label');
 
-        label.className = 'training';
+        etiqueta.className = 'treinamento';
 
-        const checkbox = document.createElement('input');
+        const caixaSelecao = document.createElement('input');
 
-        checkbox.type = 'checkbox';
-        checkbox.dataset.trainedSave = name;
-        checkbox.checked = Boolean(character.trainedSaves[name]);
+        caixaSelecao.type = 'checkbox';
+        caixaSelecao.dataset.salvaguardaTreinada = nome;
+        caixaSelecao.checked = Boolean(personagem.salvaguardasTreinadas[nome]);
 
-        label.append(checkbox);
+        etiqueta.append(caixaSelecao);
 
-        card.append(button, label);
-        root.append(card);
+        cartao.append(botao, etiqueta);
+        raiz.append(cartao);
     });
 }
 
 // Atualiza a interface.
-function render() {
-    renderAttributes();
+function renderizar() {
+    renderizarAtributos();
 
-    renderSkills(SKILLS, '#skills');
-    renderSkills(COMBAT_SKILLS, '#combatSkills');
+    renderizarPericias(PERICIAS, '#pericias');
+    renderizarPericias(PERICIAS_COMBATE, '#periciasCombate');
 
-    renderSaves();
+    renderizarSalvaguardas();
 
-    fillFields();
-    fillSpells();
+    preencherCampos();
+    preencherMagias();
 
-    updateLevelDisplay();
+    atualizarNivel();
 }
 
 // Preenche os campos da ficha.
-function fillFields() {
-    document.querySelectorAll('[data-field]').forEach(element => {
-        const key = element.dataset.field;
+function preencherCampos() {
+    document.querySelectorAll('[data-campo]').forEach(elemento => {
+        const chave = elemento.dataset.campo;
 
-        if (key in character) {
-            element.value = character[key] ?? '';
+        if (chave in personagem) {
+            elemento.value = personagem[chave] ?? '';
         }
     });
 }
 
-function fillSpells() {
-    document.querySelectorAll('[data-magic]').forEach(element => {
-        element.value = character.spells[element.dataset.magic] ?? '';
+function preencherMagias() {
+    document.querySelectorAll('[data-magia]').forEach(elemento => {
+        elemento.value = personagem.magias[elemento.dataset.magia] ?? '';
     });
 }
 
 // Lê os campos antes de salvar ou exportar.
-function readFields() {
-    document.querySelectorAll('[data-field]').forEach(element => {
-        const key = element.dataset.field;
+function lerCampos() {
+    document.querySelectorAll('[data-campo]').forEach(elemento => {
+        const chave = elemento.dataset.campo;
 
-        if (element.type === 'number') {
-            character[key] = Number(element.value) || 0;
+        if (elemento.type === 'number') {
+            personagem[chave] = Number(elemento.value) || 0;
         } else {
-            character[key] = element.value;
+            personagem[chave] = elemento.value;
         }
     });
 
-    document.querySelectorAll('[data-magic]').forEach(element => {
-        character.spells[element.dataset.magic] = element.value;
+    document.querySelectorAll('[data-magia]').forEach(elemento => {
+        personagem.magias[elemento.dataset.magia] = elemento.value;
     });
 }
 
 // Atualiza o nível.
-function updateLevelDisplay() {
-    const levelField = document.querySelector('#levelDisplay');
+function atualizarNivel() {
+    const campoNivel = document.querySelector('#exibicaoNivel');
 
-    if (levelField) {
-        levelField.value = levelFromXP(character.xp);
+    if (campoNivel) {
+        campoNivel.value = nivelPorXP(personagem.xp);
     }
 }
 
 // Salva a ficha no navegador.
-function saveLocal() {
-    readFields();
+function salvarLocal() {
+    lerCampos();
 
-    character.xp = Math.max(
+    personagem.xp = Math.max(
         0,
-        Number(character.xp) || 0
+        Number(personagem.xp) || 0
     );
 
-    updateLevelDisplay();
+    atualizarNivel();
 
     localStorage.setItem(
-        STORAGE_KEY,
-        JSON.stringify(character)
+        CHAVE_ARMAZENAMENTO,
+        JSON.stringify(personagem)
     );
 }
 
 // Carrega a ficha armazenada.
-function loadLocal() {
+function carregarLocal() {
     try {
-        const saved = localStorage.getItem(STORAGE_KEY);
+        const salvo = localStorage.getItem(CHAVE_ARMAZENAMENTO)
+            || localStorage.getItem(CHAVE_ANTIGA);
 
-        if (saved) {
-            character = normalizeCharacter(JSON.parse(saved));
+        if (salvo) {
+            personagem = normalizarPersonagem(JSON.parse(salvo));
         }
-    } catch (error) {
+    } catch (erro) {
         console.warn(
             'Não foi possível carregar a ficha local:',
-            error
+            erro
         );
     }
 }
 
 // Rolagem de dados.
-function rollDie(die) {
-    const sides = Number(die.slice(1));
+function rolarDado(dado) {
+    const lados = Number(dado.slice(1));
 
-    return Math.floor(Math.random() * sides) + 1;
+    return Math.floor(Math.random() * lados) + 1;
 }
 
 // Interpreta dois dados: crítico, falha crítica ou resultado normal.
-function resolveTwoDice(first, second) {
-    const failure =
-        (first === 1 && second === 1) ||
-        (first === 2 && second === 2);
+function resolverDoisDados(primeiro, segundo) {
+    const falha =
+        (primeiro === 1 && segundo === 1) ||
+        (primeiro === 2 && segundo === 2);
 
-    const critical =
-        first === second && first >= 5;
+    const critico =
+        primeiro === segundo && primeiro >= 5;
 
     return {
-        result: critical
-            ? first + second
-            : Math.max(first, second),
+        resultado: critico
+            ? primeiro + segundo
+            : Math.max(primeiro, segundo),
 
-        state: failure
-            ? 'failure'
-            : critical
-                ? 'critical'
+        estado: falha
+            ? 'falha'
+            : critico
+                ? 'critico'
                 : '',
 
-        label: failure
+        etiqueta: falha
             ? 'Falha crítica'
-            : critical
+            : critico
                 ? 'Crítico'
                 : ''
     };
 }
 
 // Rola um atributo.
-function rollAttribute(key) {
-    const die = attributeDie(key);
-    const result = rollDie(die);
+function rolarAtributo(chave) {
+    const dado = dadoAtributo(chave);
+    const resultado = rolarDado(dado);
 
-    addLog(
-        `${ATTRIBUTE_NAMES[key]} (${key})`,
-        result,
-        `${die}: ${result}`
+    adicionarLog(
+        `${NOMES_ATRIBUTOS[chave]} (${chave})`,
+        resultado,
+        `${dado}: ${resultado}`
     );
 
-    return result;
+    return resultado;
 }
 
 // Perícias flexíveis usam o atributo com maior pontuação.
-function rollSkill(name, attribute) {
-    const keys = attribute.split('/');
+function rolarPericia(nome, atributo) {
+    const chaves = atributo.split('/');
 
-    const key = keys.reduce(
-        (best, current) =>
-            attributePoints(current) > attributePoints(best)
-                ? current
-                : best,
-        keys[0]
+    const chave = chaves.reduce(
+        (melhor, atual) =>
+            pontosAtributo(atual) > pontosAtributo(melhor)
+                ? atual
+                : melhor,
+        chaves[0]
     );
 
-    const attributeDice = attributeDie(key);
-    const skillDice = skillDie(name);
+    const dadoDoAtributo = dadoAtributo(chave);
+    const dadoDaPericia = dadoPericia(nome);
 
-    const attributeResult = rollDie(attributeDice);
-    const skillResult = rollDie(skillDice);
+    const resultadoAtributo = rolarDado(dadoDoAtributo);
+    const resultadoPericia = rolarDado(dadoDaPericia);
 
-    const outcome = resolveTwoDice(
-        attributeResult,
-        skillResult
+    const desfecho = resolverDoisDados(
+        resultadoAtributo,
+        resultadoPericia
     );
 
-    const detail = `
-        ${key} ${attributeDice}: ${attributeResult}
-        | Perícia ${skillDice}: ${skillResult}
-        ${outcome.label ? `— ${outcome.label}` : ''}
+    const detalhe = `
+        ${chave} ${dadoDoAtributo}: ${resultadoAtributo}
+        | Perícia ${dadoDaPericia}: ${resultadoPericia}
+        ${desfecho.etiqueta ? `— ${desfecho.etiqueta}` : ''}
     `.trim();
 
-    addLog(
-        name,
-        outcome.result,
-        detail,
-        outcome.state
+    adicionarLog(
+        nome,
+        desfecho.resultado,
+        detalhe,
+        desfecho.estado
     );
 
-    return outcome.result;
+    return desfecho.resultado;
 }
 
 // Salvaguarda não treinada usa um dado.
 // Salvaguarda treinada usa dois dados e a regra combinada.
-function rollSave(name, key) {
-    const die = attributeDie(key);
-    const first = rollDie(die);
+function rolarSalvaguarda(nome, chave) {
+    const dado = dadoAtributo(chave);
+    const primeiro = rolarDado(dado);
 
-    if (!character.trainedSaves[name]) {
-        addLog(
-            name,
-            first,
-            `${key} ${die}: ${first}`
+    if (!personagem.salvaguardasTreinadas[nome]) {
+        adicionarLog(
+            nome,
+            primeiro,
+            `${chave} ${dado}: ${primeiro}`
         );
 
-        return first;
+        return primeiro;
     }
 
-    const second = rollDie(die);
+    const segundo = rolarDado(dado);
 
-    const outcome = resolveTwoDice(first, second);
+    const desfecho = resolverDoisDados(primeiro, segundo);
 
-    const detail = `
-        ${key} ${die}: ${first}
-        | ${key} ${die}: ${second}
-        ${outcome.label ? `— ${outcome.label}` : ''}
+    const detalhe = `
+        ${chave} ${dado}: ${primeiro}
+        | ${chave} ${dado}: ${segundo}
+        ${desfecho.etiqueta ? `— ${desfecho.etiqueta}` : ''}
     `.trim();
 
-    addLog(
-        name,
-        outcome.result,
-        detail,
-        outcome.state
+    adicionarLog(
+        nome,
+        desfecho.resultado,
+        detalhe,
+        desfecho.estado
     );
 
-    return outcome.result;
+    return desfecho.resultado;
 }
 
 // Registra resultados no histórico.
-function addLog(name, result, detail = '', state = '') {
-    const log = document.querySelector('#logEntries');
+function adicionarLog(nome, resultado, detalhe = '', estado = '') {
+    const registro = document.querySelector('#entradasRegistro');
 
-    const entry = document.createElement('div');
+    const entrada = document.createElement('div');
 
-    entry.className = `log-entry ${state}`;
+    entrada.className = `entradaRegistro ${estado}`;
 
-    const title = document.createElement('div');
+    const titulo = document.createElement('div');
 
-    title.append(
-        document.createTextNode(`${name}: `)
+    titulo.append(
+        document.createTextNode(`${nome}: `)
     );
 
-    const value = document.createElement('strong');
+    const valor = document.createElement('strong');
 
-    value.textContent = String(result);
+    valor.textContent = String(resultado);
 
-    title.append(value);
+    titulo.append(valor);
 
-    const description = document.createElement('small');
+    const descricao = document.createElement('small');
 
-    description.textContent = detail;
+    descricao.textContent = detalhe;
 
-    entry.append(title, description);
+    entrada.append(titulo, descricao);
 
-    log.prepend(entry);
+    registro.prepend(entrada);
 }
 
 // Exporta a ficha em JSON.
-function exportJSON() {
-    readFields();
+function exportarJSON() {
+    lerCampos();
 
-    character.xp = Math.max(
+    personagem.xp = Math.max(
         0,
-        Number(character.xp) || 0
+        Number(personagem.xp) || 0
     );
 
-    const blob = new Blob(
-        [JSON.stringify(character, null, 4)],
+    const arquivoBlob = new Blob(
+        [JSON.stringify(personagem, null, 4)],
         { type: 'application/json' }
     );
 
-    const url = URL.createObjectURL(blob);
+    const endereco = URL.createObjectURL(arquivoBlob);
 
-    const link = document.createElement('a');
+    const elementoLink = document.createElement('a');
 
-    link.href = url;
+    elementoLink.href = endereco;
 
-    link.download = `everwinter-${(
-        character.name || 'personagem'
+    elementoLink.download = `everwinter-${(
+        personagem.nome || 'personagem'
     ).toLowerCase().replace(/[^a-z0-9-]+/g, '-')}.json`;
 
-    link.click();
+    elementoLink.click();
 
-    URL.revokeObjectURL(url);
+    URL.revokeObjectURL(endereco);
 }
 
 // Importa uma ficha JSON.
-function importJSON(file) {
-    if (!file) {
+function importarJSON(arquivo) {
+    if (!arquivo) {
         return;
     }
 
-    const reader = new FileReader();
+    const leitor = new FileReader();
 
-    reader.onload = () => {
+    leitor.onload = () => {
         try {
-            character = normalizeCharacter(
-                JSON.parse(reader.result)
+            personagem = normalizarPersonagem(
+                JSON.parse(leitor.result)
             );
 
-            render();
-            saveLocal();
+            renderizar();
+            salvarLocal();
 
             alert('Ficha importada e salva localmente.');
-        } catch (error) {
+        } catch (erro) {
             alert('Arquivo JSON inválido ou incompatível.');
 
-            console.error(error);
+            console.error(erro);
         }
     };
 
-    reader.readAsText(file);
+    leitor.readAsText(arquivo);
 }
 
 // Delegação de eventos para os botões de rolagem.
-document.addEventListener('click', event => {
-    const attributeButton = event.target.closest(
-        '[data-roll-attribute]'
+document.addEventListener('click', evento => {
+    const botaoAtributo = evento.target.closest(
+        '[data-rolar-atributo]'
     );
 
-    if (attributeButton) {
-        rollAttribute(
-            attributeButton.dataset.rollAttribute
+    if (botaoAtributo) {
+        rolarAtributo(
+            botaoAtributo.dataset.rolarAtributo
         );
 
         return;
     }
 
-    const saveButton = event.target.closest('[data-save-roll]');
+    const botaoSalvaguarda = evento.target.closest('[data-rolar-salvaguarda]');
 
-    if (saveButton) {
-        rollSave(
-            saveButton.dataset.saveRoll,
-            saveButton.dataset.attribute
+    if (botaoSalvaguarda) {
+        rolarSalvaguarda(
+            botaoSalvaguarda.dataset.rolarSalvaguarda,
+            botaoSalvaguarda.dataset.atributo
         );
 
         return;
     }
 
-    const skillButton = event.target.closest('[data-roll]');
+    const botaoPericia = evento.target.closest('[data-rolar]');
 
-    if (skillButton) {
-        rollSkill(
-            skillButton.dataset.roll,
-            skillButton.dataset.attribute
+    if (botaoPericia) {
+        rolarPericia(
+            botaoPericia.dataset.rolar,
+            botaoPericia.dataset.atributo
         );
     }
 });
 
-// Checkbox de treinamento atualiza apenas o dado exibido.
-document.addEventListener('change', event => {
-    const checkbox = event.target.closest('[data-trained-save]');
+// Caixa de seleção de treinamento atualiza apenas o dado exibido.
+document.addEventListener('change', evento => {
+    const caixaSelecao = evento.target.closest('[data-salvaguarda-treinada]');
 
-    if (!checkbox) {
+    if (!caixaSelecao) {
         return;
     }
 
-    character.trainedSaves[
-        checkbox.dataset.trainedSave
-    ] = checkbox.checked;
+    personagem.salvaguardasTreinadas[
+        caixaSelecao.dataset.salvaguardaTreinada
+    ] = caixaSelecao.checked;
 
-    saveLocal();
+    salvarLocal();
 
-    const card = checkbox.closest('.save-card');
+    const cartao = caixaSelecao.closest('.cartaoSalvaguarda');
 
-    const button = card.querySelector('[data-save-roll]');
+    const botao = cartao.querySelector('[data-rolar-salvaguarda]');
 
-    const name = button.dataset.saveRoll;
-    const key = button.dataset.attribute;
+    const nome = botao.dataset.rolarSalvaguarda;
+    const chave = botao.dataset.atributo;
 
-    button.querySelector('strong').textContent =
-        character.trainedSaves[name]
-            ? `${attributeDie(key)} / ${attributeDie(key)}`
-            : attributeDie(key);
+    botao.querySelector('strong').textContent =
+        personagem.salvaguardasTreinadas[nome]
+            ? `${dadoAtributo(chave)} / ${dadoAtributo(chave)}`
+            : dadoAtributo(chave);
 });
 
 // Campos de pontos e texto salvam automaticamente.
-document.addEventListener('input', event => {
-    if (event.target.matches('[data-attribute]')) {
-        const key = event.target.dataset.attribute;
+document.addEventListener('input', evento => {
+    if (evento.target.matches('[data-atributo]')) {
+        const chave = evento.target.dataset.atributo;
 
-        character.attributes[key] = Math.max(
+        personagem.atributos[chave] = Math.max(
             0,
-            Math.min(4, Number(event.target.value) || 0)
+            Math.min(4, Number(evento.target.value) || 0)
         );
 
         // Atualiza o dado do atributo sem recriar o campo.
-        const card = event.target.closest('.attribute-card');
+        const cartao = evento.target.closest('.cartaoAtributo');
 
-        card.querySelector('.die-label').textContent =
-            attributeDie(key);
+        cartao.querySelector('.etiquetaDado').textContent =
+            dadoAtributo(chave);
 
         // Atualiza os dados exibidos nas salvaguardas.
-        updateSaveDice();
+        atualizarDadosSalvaguardas();
 
-        saveLocal();
+        salvarLocal();
 
-    } else if (event.target.matches('[data-skill-points]')) {
-        const name = event.target.dataset.skillPoints;
+    } else if (evento.target.matches('[data-pontos-pericia]')) {
+        const nome = evento.target.dataset.pontosPericia;
 
-        character.skills[name] = Math.max(
+        personagem.pericias[nome] = Math.max(
             0,
-            Math.min(4, Number(event.target.value) || 0)
+            Math.min(4, Number(evento.target.value) || 0)
         );
 
         // Atualiza o dado exibido sem recriar os campos.
-        updateSkillDice(name);
+        atualizarDadoPericia(nome);
 
-        saveLocal();
+        salvarLocal();
 
-    } else if (event.target.matches('[data-field]')) {
-        character[event.target.dataset.field] = event.target.value;
+    } else if (evento.target.matches('[data-campo]')) {
+        personagem[evento.target.dataset.campo] = evento.target.value;
 
-        if (event.target.dataset.field === 'xp') {
-            updateLevelDisplay();
+        if (evento.target.dataset.campo === 'xp') {
+            atualizarNivel();
         }
 
-        saveLocal();
+        salvarLocal();
 
-    } else if (event.target.matches('[data-magic]')) {
-        character.spells[
-            event.target.dataset.magic
-        ] = event.target.value;
+    } else if (evento.target.matches('[data-magia]')) {
+        personagem.magias[
+            evento.target.dataset.magia
+        ] = evento.target.value;
 
-        saveLocal();
+        salvarLocal();
     }
 });
 
 // Atualiza os dados exibidos nas salvaguardas.
-function updateSaveDice() {
-    document.querySelectorAll('[data-save-roll]').forEach(button => {
-        const name = button.dataset.saveRoll;
-        const key = button.dataset.attribute;
+function atualizarDadosSalvaguardas() {
+    document.querySelectorAll('[data-rolar-salvaguarda]').forEach(botao => {
+        const nome = botao.dataset.rolarSalvaguarda;
+        const chave = botao.dataset.atributo;
 
-        button.querySelector('strong').textContent =
-            character.trainedSaves[name]
-                ? `${attributeDie(key)} / ${attributeDie(key)}`
-                : attributeDie(key);
+        botao.querySelector('strong').textContent =
+            personagem.salvaguardasTreinadas[nome]
+                ? `${dadoAtributo(chave)} / ${dadoAtributo(chave)}`
+                : dadoAtributo(chave);
     });
 }
 
 // Atualiza o dado de uma perícia específica.
-function updateSkillDice(name) {
-    document.querySelectorAll('[data-roll]').forEach(button => {
-        if (button.dataset.roll !== name) {
+function atualizarDadoPericia(nome) {
+    document.querySelectorAll('[data-rolar]').forEach(botao => {
+        if (botao.dataset.rolar !== nome) {
             return;
         }
 
-        button.querySelector('strong').textContent = skillDie(name);
+        botao.querySelector('strong').textContent = dadoPericia(nome);
     });
 }
 
 // Exportação.
-document.querySelector('#exportBtn').addEventListener(
+document.querySelector('#botaoExportar').addEventListener(
     'click',
-    exportJSON
+    exportarJSON
 );
 
 // Importação.
-document.querySelector('#importFile').addEventListener(
+document.querySelector('#arquivoImportar').addEventListener(
     'change',
-    event => {
-        importJSON(event.target.files[0]);
+    evento => {
+        importarJSON(evento.target.files[0]);
 
-        event.target.value = '';
+        evento.target.value = '';
     }
 );
 
 // Limpa o histórico de rolagens.
-document.querySelector('#clearLog').addEventListener(
+document.querySelector('#botaoLimparRegistro').addEventListener(
     'click',
     () => {
-        document.querySelector('#logEntries').replaceChildren();
+        document.querySelector('#entradasRegistro').replaceChildren();
     }
 );
 
 // Cria uma nova ficha.
-document.querySelector('#resetBtn').addEventListener(
+document.querySelector('#botaoNovo').addEventListener(
     'click',
     () => {
         if (
@@ -773,13 +809,13 @@ document.querySelector('#resetBtn').addEventListener(
             return;
         }
 
-        character = defaultCharacter();
+        personagem = personagemPadrao();
 
-        render();
-        saveLocal();
+        renderizar();
+        salvarLocal();
     }
 );
 
 // Inicialização.
-loadLocal();
-render();
+carregarLocal();
+renderizar();
