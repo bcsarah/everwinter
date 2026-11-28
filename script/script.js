@@ -50,7 +50,7 @@ const DICE = ['d4', 'd6', 'd8', 'd10', 'd12'];
 
 let character = defaultCharacter();
 
-// Define a estrutura padrão e inicializa campos que podem faltar em fichas importadas.
+// Define a estrutura padrão da ficha.
 function defaultCharacter() {
     return {
         name: '',
@@ -98,7 +98,7 @@ function defaultCharacter() {
     };
 }
 
-// Normaliza fichas importadas, preenchendo estruturas e campos ausentes.
+// Normaliza fichas importadas e preenche campos ausentes.
 function normalizeCharacter(data) {
     const base = defaultCharacter();
 
@@ -128,7 +128,7 @@ function normalizeCharacter(data) {
     };
 }
 
-// Converte pontos de 0 a 4 no dado e calcula o nível a partir do XP.
+// Converte pontos em dados.
 function dieFromPoints(points) {
     const index = Math.max(
         0,
@@ -154,6 +154,7 @@ function skillDie(name) {
     return dieFromPoints(skillPoints(name));
 }
 
+// Calcula o nível exclusivamente pelo XP.
 function levelFromXP(xp) {
     let level = 1;
 
@@ -166,7 +167,7 @@ function levelFromXP(xp) {
     return Math.min(10, level);
 }
 
-// Cria os cartões de atributos com pontos editáveis e rolagem clicável.
+// Cria os atributos com rolagem clicável e pontos centralizados.
 function renderAttributes() {
     const root = document.querySelector('#attributes');
 
@@ -178,14 +179,21 @@ function renderAttributes() {
         card.className = 'attribute-card';
 
         card.innerHTML = `
-            <button class="attribute-roll" data-roll-attribute="${key}">
-                <span class="attribute-name">${name} (${key})</span>
-                <span class="die-label">${attributeDie(key)}</span>
+            <button
+                class="attribute-roll"
+                data-roll-attribute="${key}"
+                aria-label="Rolar ${name}"
+            >
+                <span class="attribute-name">
+                    ${name} (${key})
+                </span>
+
+                <span class="die-label">
+                    ${attributeDie(key)}
+                </span>
             </button>
 
-            <div class="points-row">
-                <span class="help">Pontos</span>
-
+            <div class="attribute-points">
                 <input
                     data-attribute="${key}"
                     aria-label="Pontos de ${name}"
@@ -201,7 +209,7 @@ function renderAttributes() {
     });
 }
 
-// Monta as perícias: cada uma possui seu próprio dado e atributo-base.
+// Monta perícias comuns e de combate.
 function renderSkills(list, rootId) {
     const root = document.querySelector(rootId);
 
@@ -231,8 +239,6 @@ function renderSkills(list, rootId) {
         label.className = 'skill-points';
 
         label.innerHTML = `
-            <span>Pts</span>
-
             <input
                 data-skill-points="${name}"
                 aria-label="Pontos em ${name}"
@@ -244,12 +250,11 @@ function renderSkills(list, rootId) {
         `;
 
         card.append(button, label);
-
         root.append(card);
     });
 }
 
-// Salvaguardas treinadas usam dois dados do mesmo atributo; o checkbox não é recriado ao alternar.
+// Monta salvaguardas com checkbox centralizada.
 function renderSaves() {
     const root = document.querySelector('#saves');
 
@@ -288,17 +293,14 @@ function renderSaves() {
         checkbox.dataset.trainedSave = name;
         checkbox.checked = Boolean(character.trainedSaves[name]);
 
-        label.append(
-            checkbox,
-        );
+        label.append(checkbox);
 
         card.append(button, label);
-
         root.append(card);
     });
 }
 
-// Atualiza todos os elementos visuais e sincroniza o conteúdo da ficha.
+// Atualiza a interface.
 function render() {
     renderAttributes();
 
@@ -313,6 +315,7 @@ function render() {
     updateLevelDisplay();
 }
 
+// Preenche os campos da ficha.
 function fillFields() {
     document.querySelectorAll('[data-field]').forEach(element => {
         const key = element.dataset.field;
@@ -329,9 +332,16 @@ function fillSpells() {
     });
 }
 
+// Lê os campos antes de salvar ou exportar.
 function readFields() {
     document.querySelectorAll('[data-field]').forEach(element => {
-        character[element.dataset.field] = element.value;
+        const key = element.dataset.field;
+
+        if (element.type === 'number') {
+            character[key] = Number(element.value) || 0;
+        } else {
+            character[key] = element.value;
+        }
     });
 
     document.querySelectorAll('[data-magic]').forEach(element => {
@@ -339,6 +349,7 @@ function readFields() {
     });
 }
 
+// Atualiza o nível.
 function updateLevelDisplay() {
     const levelField = document.querySelector('#levelDisplay');
 
@@ -347,7 +358,7 @@ function updateLevelDisplay() {
     }
 }
 
-// Salva automaticamente no navegador e atualiza a indicação de estado.
+// Salva a ficha no navegador.
 function saveLocal() {
     readFields();
 
@@ -370,6 +381,7 @@ function saveLocal() {
     }
 }
 
+// Carrega a ficha armazenada.
 function loadLocal() {
     try {
         const saved = localStorage.getItem(STORAGE_KEY);
@@ -385,13 +397,14 @@ function loadLocal() {
     }
 }
 
-// Rolagem dos dados e interpretação de crítico ou falha crítica.
+// Rolagem de dados.
 function rollDie(die) {
     const sides = Number(die.slice(1));
 
     return Math.floor(Math.random() * sides) + 1;
 }
 
+// Interpreta dois dados: crítico, falha crítica ou resultado normal.
 function resolveTwoDice(first, second) {
     const failure =
         (first === 1 && second === 1) ||
@@ -419,9 +432,9 @@ function resolveTwoDice(first, second) {
     };
 }
 
+// Rola um atributo.
 function rollAttribute(key) {
     const die = attributeDie(key);
-
     const result = rollDie(die);
 
     addLog(
@@ -433,7 +446,7 @@ function rollAttribute(key) {
     return result;
 }
 
-// Perícias flexíveis usam o atributo de maior pontuação como base.
+// Perícias flexíveis usam o atributo com maior pontuação.
 function rollSkill(name, attribute) {
     const keys = attribute.split('/');
 
@@ -472,10 +485,10 @@ function rollSkill(name, attribute) {
     return outcome.result;
 }
 
-// Salvaguarda não treinada rola um dado; treinada rola dois e usa a regra combinada.
+// Salvaguarda não treinada usa um dado.
+// Salvaguarda treinada usa dois dados e a regra combinada.
 function rollSave(name, key) {
     const die = attributeDie(key);
-
     const first = rollDie(die);
 
     if (!character.trainedSaves[name]) {
@@ -508,13 +521,9 @@ function rollSave(name, key) {
     return outcome.result;
 }
 
-// Registra resultados com texto seguro e destaca resultados especiais.
+// Registra resultados no histórico.
 function addLog(name, result, detail = '', state = '') {
     const log = document.querySelector('#logEntries');
-
-    if (log.querySelector('.help')) {
-        log.innerHTML = '';
-    }
 
     const entry = document.createElement('div');
 
@@ -541,7 +550,7 @@ function addLog(name, result, detail = '', state = '') {
     log.prepend(entry);
 }
 
-// Exporta JSON e importa fichas existentes com normalização de campos.
+// Exporta a ficha em JSON.
 function exportJSON() {
     readFields();
 
@@ -570,6 +579,7 @@ function exportJSON() {
     URL.revokeObjectURL(url);
 }
 
+// Importa uma ficha JSON.
 function importJSON(file) {
     if (!file) {
         return;
@@ -597,7 +607,7 @@ function importJSON(file) {
     reader.readAsText(file);
 }
 
-// Delegação de eventos permite reconstruir cartões sem perder seus comportamentos.
+// Delegação de eventos para os botões de rolagem.
 document.addEventListener('click', event => {
     const attributeButton = event.target.closest(
         '[data-roll-attribute]'
@@ -632,7 +642,7 @@ document.addEventListener('click', event => {
     }
 });
 
-// Checkbox de treinamento persiste a escolha e atualiza apenas o dado exibido.
+// Checkbox de treinamento atualiza apenas o dado exibido.
 document.addEventListener('change', event => {
     const checkbox = event.target.closest('[data-trained-save]');
 
@@ -659,7 +669,7 @@ document.addEventListener('change', event => {
             : attributeDie(key);
 });
 
-// Campos de pontos e texto salvam automaticamente; XP também recalcula o nível.
+// Campos de pontos e texto salvam automaticamente.
 document.addEventListener('input', event => {
     if (event.target.matches('[data-attribute]')) {
         const key = event.target.dataset.attribute;
@@ -669,10 +679,17 @@ document.addEventListener('input', event => {
             Math.min(4, Number(event.target.value) || 0)
         );
 
-        renderAttributes();
-        renderSaves();
+        // Atualiza o dado do atributo sem recriar o campo.
+        const card = event.target.closest('.attribute-card');
+
+        card.querySelector('.die-label').textContent =
+            attributeDie(key);
+
+        // Atualiza os dados exibidos nas salvaguardas.
+        updateSaveDice();
 
         saveLocal();
+
     } else if (event.target.matches('[data-skill-points]')) {
         const name = event.target.dataset.skillPoints;
 
@@ -681,10 +698,11 @@ document.addEventListener('input', event => {
             Math.min(4, Number(event.target.value) || 0)
         );
 
-        renderSkills(SKILLS, '#skills');
-        renderSkills(COMBAT_SKILLS, '#combatSkills');
+        // Atualiza o dado exibido sem recriar os campos.
+        updateSkillDice(name);
 
         saveLocal();
+
     } else if (event.target.matches('[data-field]')) {
         character[event.target.dataset.field] = event.target.value;
 
@@ -693,6 +711,7 @@ document.addEventListener('input', event => {
         }
 
         saveLocal();
+
     } else if (event.target.matches('[data-magic]')) {
         character.spells[
             event.target.dataset.magic
@@ -702,12 +721,37 @@ document.addEventListener('input', event => {
     }
 });
 
-// Controles de arquivo, histórico e criação de uma ficha nova.
+// Atualiza os dados exibidos nas salvaguardas.
+function updateSaveDice() {
+    document.querySelectorAll('[data-save-roll]').forEach(button => {
+        const name = button.dataset.saveRoll;
+        const key = button.dataset.attribute;
+
+        button.querySelector('strong').textContent =
+            character.trainedSaves[name]
+                ? `${attributeDie(key)} / ${attributeDie(key)}`
+                : attributeDie(key);
+    });
+}
+
+// Atualiza o dado de uma perícia específica.
+function updateSkillDice(name) {
+    document.querySelectorAll('[data-roll]').forEach(button => {
+        if (button.dataset.roll !== name) {
+            return;
+        }
+
+        button.querySelector('strong').textContent = skillDie(name);
+    });
+}
+
+// Exportação.
 document.querySelector('#exportBtn').addEventListener(
     'click',
     exportJSON
 );
 
+// Importação.
 document.querySelector('#importFile').addEventListener(
     'change',
     event => {
@@ -717,6 +761,7 @@ document.querySelector('#importFile').addEventListener(
     }
 );
 
+// Limpa o histórico.
 document.querySelector('#clearLog').addEventListener(
     'click',
     () => {
@@ -728,6 +773,7 @@ document.querySelector('#clearLog').addEventListener(
     }
 );
 
+// Cria uma nova ficha.
 document.querySelector('#resetBtn').addEventListener(
     'click',
     () => {
@@ -746,6 +792,6 @@ document.querySelector('#resetBtn').addEventListener(
     }
 );
 
-// Inicializa a interface com a ficha armazenada ou com os valores padrão.
+// Inicialização.
 loadLocal();
 render();

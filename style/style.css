@@ -219,24 +219,35 @@ textarea {
     min-height: 5rem;
 }
 
-/* Cartões de atributos, perícias e salvaguardas interativas. */
+/* Cartões de atributos. */
 .attribute-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: .8rem;
 }
 
-.attribute-card, .skill-card, .save-card {
+.attribute-card,
+.skill-card,
+.save-card {
     border: 1px solid var(--border);
     background: var(--surface-raised);
     border-radius: 10px;
     padding: .85rem;
 }
 
+/* Atributos: nome e dado à esquerda, pontos à direita. */
+.attribute-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+}
+
 .attribute-roll {
     display: grid;
+    flex: 1;
     gap: .15rem;
-    width: 100%;
+    min-width: 0;
     padding: 0;
     border: 0;
     background: transparent;
@@ -245,8 +256,7 @@ textarea {
     cursor: pointer;
 }
 
-.attribute-roll:hover .die-label,
-.roll-button:hover strong {
+.attribute-roll:hover .die-label {
     color: var(--accent-hover);
 }
 
@@ -258,21 +268,23 @@ textarea {
     color: var(--accent);
     font-size: 1.35rem;
     font-weight: 800;
+    transition: color .15s;
 }
 
-.points-row {
+.attribute-points {
     display: flex;
+    flex-shrink: 0;
     align-items: center;
-    justify-content: space-between;
-    gap: .6rem;
-    margin-top: .75rem;
+    justify-content: center;
 }
 
-.points-row input {
-    width: 5rem;
+.attribute-points input {
+    width: 4rem;
+    text-align: center;
 }
 
-.skill-grid, .save-grid {
+/* Cartões de perícias. */
+.skill-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
     gap: .65rem;
@@ -313,41 +325,62 @@ textarea {
     color: var(--accent);
 }
 
+.roll-button:hover strong {
+    color: var(--accent-hover);
+}
+
+/* Campo de pontos das perícias. */
 .skill-points {
     display: flex;
     align-items: center;
-    gap: .35rem;
-    font-size: .78rem;
+    flex-shrink: 0;
 }
 
 .skill-points input {
-    width: 3.8rem;
+    width: 4rem;
     padding: .45rem;
+    text-align: center;
+}
+
+/* Salvaguardas: nome e dado à esquerda, checkbox à direita. */
+.save-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+    gap: .65rem;
 }
 
 .save-card {
-    display: grid;
-    gap: .55rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+}
+
+.save-roll {
+    flex: 1;
+    min-width: 0;
+    width: auto;
 }
 
 .training {
     display: flex;
+    flex-shrink: 0;
+    justify-content: center;
     align-items: center;
-    gap: .5rem;
+    width: auto;
+    margin-left: auto;
     cursor: pointer;
 }
 
 .training input {
     width: auto;
+    margin: 0;
     accent-color: var(--accent);
 }
 
-.save-roll {
-    width: 100%;
-}
-
 /* Recursos, magias por círculo e áreas de texto. */
-.resource-grid, .magic-grid {
+.resource-grid,
+.magic-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: 1rem;
@@ -361,7 +394,7 @@ textarea {
     margin-top: .25rem;
 }
 
-/* Histórico de rolagens fixo e status de salvamento. */
+/* Histórico de rolagens fixo. */
 .roll-log {
     position: fixed;
     right: 1rem;
@@ -401,7 +434,8 @@ textarea {
     color: #d27b7b;
 }
 
-.log-entry .help, .log-entry small {
+.log-entry .help,
+.log-entry small {
     color: var(--muted);
     font-size: .78rem;
 }
@@ -413,7 +447,7 @@ footer {
     text-align: center;
 }
 
-/* Ajustes para telas pequenas e layouts com menos espaço. */
+/* Ajustes para telas pequenas. */
 @media (max-width: 760px) {
     .topbar {
         align-items: flex-start;
@@ -448,7 +482,9 @@ footer {
         grid-template-columns: 1fr 1fr;
     }
 
-    .skill-grid, .save-grid, .magic-grid {
+    .skill-grid,
+    .save-grid,
+    .magic-grid {
         grid-template-columns: 1fr;
     }
 }
