@@ -227,11 +227,10 @@ function renderSkills(list, rootId) {
         button.dataset.attribute = attribute;
 
         button.innerHTML = `
-            <span>
+            <span class="roll-name">
                 ${name} <small>(${attribute})</small>
-                <br>
-                <strong>${skillDie(name)}</strong>
             </span>
+            <strong>${skillDie(name)}</strong>
         `;
 
         const label = document.createElement('label');
@@ -276,11 +275,10 @@ function renderSaves() {
             : attributeDie(key);
 
         button.innerHTML = `
-            <span>
-                ${name} (${key})
-                <br>
-                <strong>${diceText}</strong>
+            <span class="roll-name">
+                ${name} <small>(${key})</small>
             </span>
+            <strong>${diceText}</strong>
         `;
 
         const label = document.createElement('label');
@@ -373,12 +371,6 @@ function saveLocal() {
         STORAGE_KEY,
         JSON.stringify(character)
     );
-
-    const status = document.querySelector('#saveStatus');
-
-    if (status) {
-        status.textContent = 'Ficha salva localmente';
-    }
 }
 
 // Carrega a ficha armazenada.
@@ -761,15 +753,15 @@ document.querySelector('#importFile').addEventListener(
     }
 );
 
-// Limpa o histórico.
+// Limpa o histórico restaurando a mensagem inicial do HTML.
+const emptyLogMessage = document.querySelector('#logEntries .help');
+
 document.querySelector('#clearLog').addEventListener(
     'click',
     () => {
-        document.querySelector('#logEntries').innerHTML = `
-            <p class="help">
-                Clique em um atributo, perícia ou salvaguarda para rolar.
-            </p>
-        `;
+        document.querySelector('#logEntries').replaceChildren(
+            emptyLogMessage.cloneNode(true)
+        );
     }
 );
 

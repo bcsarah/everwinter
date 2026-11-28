@@ -13,6 +13,7 @@
     <body>
         <header class="topbar">
             <div class="brand">
+                <span class="eyebrow">Ficha de personagem</span>
                 <h1>Everwinter</h1>
             </div>
 
@@ -79,26 +80,6 @@
             </section>
 
             <section class="panel">
-                <h2>Atributos</h2>
-                <div id="attributes" class="attribute-grid"></div>
-            </section>
-
-            <section class="panel">
-                <h2>Perícias</h2>
-                <div id="skills" class="skill-grid"></div>
-            </section>
-
-            <section class="panel">
-                <h2>Perícias de combate</h2>
-                <div id="combatSkills" class="skill-grid"></div>
-            </section>
-
-            <section class="panel">
-                <h2>Salvaguardas</h2>
-                <div id="saves" class="save-grid"></div>
-            </section>
-
-            <section class="panel">
                 <h2>Recursos</h2>
 
                 <div class="resource-grid">
@@ -140,23 +121,47 @@
             </section>
 
             <section class="panel">
-                <h2>Equipamentos</h2>
-                <label>
-                    <textarea
-                        data-field="equipment"
-                        rows="4"
-                    ></textarea>
-                </label>
-                
-                <br>
+                <h2>Atributos</h2>
+                <div id="attributes" class="attribute-grid"></div>
+            </section>
 
-                <h2>Inventário</h2>
-                <label>
-                    <textarea
-                        data-field="inventory"
-                        rows="5"
-                    ></textarea>
-                </label>
+            <section class="panel">
+                <h2>Perícias</h2>
+                <div id="skills" class="skill-grid"></div>
+            </section>
+
+            <section class="panel">
+                <h2>Perícias de combate</h2>
+                <div id="combatSkills" class="skill-grid"></div>
+            </section>
+
+            <section class="panel">
+                <h2>Salvaguardas</h2>
+                <div id="saves" class="save-grid"></div>
+            </section>
+
+            <section class="panel">
+                <h2>Equipamentos e inventário</h2>
+
+                <div class="text-block">
+                    <h3>Equipamentos</h3>
+                    <label>
+                        <textarea
+                            data-field="equipment"
+                            rows="4"
+                        ></textarea>
+                    </label>
+                </div>
+
+                <div class="text-block">
+                    <h3>Inventário</h3>
+                    <label>
+                        <textarea
+                            data-field="inventory"
+                            rows="5"
+                        ></textarea>
+                    </label>
+                </div>
             </section>
 
             <section class="panel">
@@ -212,7 +217,11 @@
                 </button>
             </div>
 
-            <div id="logEntries"></div>
+            <div id="logEntries">
+                <p class="help">
+                    Clique em um atributo, perícia ou salvaguarda para rolar.
+                </p>
+            </div>
         </aside>
 
         <script src="script/script.js"></script>

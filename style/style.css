@@ -11,9 +11,15 @@
     --accent-hover: #c45151;
     --border: #333333;
     --border-strong: #484848;
-    --success: #8fae91;
+    --surface-hover: #282828;
+    --accent-soft: rgba(177, 66, 66, .12);
+    --accent-line: rgba(177, 66, 66, .45);
     --critical: #e49a44;
+    --failure: #d27b7b;
     --radius: 12px;
+    --radius-sm: 8px;
+    --radius-md: 10px;
+    --motion: .15s ease;
     --shadow: 0 12px 32px rgba(0, 0, 0, .22);
 }
 
@@ -32,9 +38,11 @@ body {
     );
     color: var(--text);
     font: 16px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, p {
+h1, h2, h3, p {
     margin-top: 0;
 }
 
@@ -48,6 +56,33 @@ h2 {
     margin: 0;
     font-size: 1.2rem;
     letter-spacing: .015em;
+}
+
+h3 {
+    margin-bottom: .5rem;
+    font-size: 1rem;
+}
+
+/* Títulos de seção com uma marca discreta na cor de destaque. */
+.panel > h2,
+.text-block h3 {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+}
+
+.panel > h2 {
+    margin-bottom: 1.1rem;
+}
+
+.panel > h2::before,
+.text-block h3::before {
+    content: '';
+    width: 3px;
+    height: 1.05em;
+    flex: 0 0 auto;
+    border-radius: 2px;
+    background: var(--accent);
 }
 
 textarea {
@@ -64,6 +99,9 @@ button, label.file-button {
 
 /* Cabeçalho, ações e botões de arquivo. */
 .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -72,6 +110,7 @@ button, label.file-button {
     padding: 1.25rem clamp(1rem, 4vw, 3rem);
     border-bottom: 1px solid var(--border);
     background: rgba(27, 27, 27, .92);
+    backdrop-filter: blur(8px);
 }
 
 .brand {
@@ -102,18 +141,18 @@ button, label.file-button {
     justify-content: center;
     align-items: center;
     border: 1px solid var(--border-strong);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
     padding: .62rem .9rem;
     background: var(--surface-raised);
     color: var(--text);
     cursor: pointer;
     text-decoration: none;
-    transition: border-color .15s, background .15s, transform .15s;
+    transition: border-color var(--motion), background var(--motion), transform var(--motion);
 }
 
 .button:hover {
     border-color: var(--accent);
-    background: #292323;
+    background: var(--surface-hover);
 }
 
 .button:active {
@@ -146,7 +185,7 @@ button, label.file-button {
     margin: 1.5rem auto 8rem;
     padding: 0 1rem;
     display: grid;
-    gap: 1rem;
+    gap: 1.1rem;
 }
 
 .panel {
@@ -159,18 +198,6 @@ button, label.file-button {
     border: 1px solid var(--border);
     border-radius: var(--radius);
     box-shadow: var(--shadow);
-}
-
-.section-heading {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 1rem;
-}
-
-.section-heading > div {
-    display: grid;
-    gap: .2rem;
 }
 
 .help {
@@ -200,7 +227,12 @@ input, select, textarea {
     color: var(--text);
     background: #121212;
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: var(--radius-sm);
+    transition: border-color var(--motion), background var(--motion);
+}
+
+input:hover, select:hover, textarea:hover {
+    border-color: var(--border-strong);
 }
 
 input:focus, select:focus, textarea:focus,
@@ -215,6 +247,13 @@ input[readonly] {
     background: #1a1a1a;
 }
 
+/* Nível é informação calculada, por isso recebe destaque próprio. */
+.level-field input[readonly] {
+    color: var(--accent);
+    font-weight: 700;
+    background: var(--accent-soft);
+}
+
 textarea {
     min-height: 5rem;
 }
@@ -226,21 +265,36 @@ textarea {
     gap: .8rem;
 }
 
+/* Base compartilhada: atributos, perícias e salvaguardas. */
 .attribute-card,
 .skill-card,
 .save-card {
-    border: 1px solid var(--border);
-    background: var(--surface-raised);
-    border-radius: 10px;
-    padding: .85rem;
-}
-
-/* Atributos: nome e dado à esquerda, pontos à direita. */
-.attribute-card {
     display: flex;
     align-items: center;
-    justify-content: space-between;
     gap: .75rem;
+    padding: .85rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface-raised);
+    transition: border-color var(--motion), background var(--motion);
+}
+
+.attribute-card,
+.save-card {
+    justify-content: space-between;
+}
+
+.attribute-card:hover,
+.skill-card:hover,
+.save-card:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-hover);
+}
+
+.attribute-card:focus-within,
+.skill-card:focus-within,
+.save-card:focus-within {
+    border-color: var(--accent);
 }
 
 .attribute-roll {
@@ -256,7 +310,8 @@ textarea {
     cursor: pointer;
 }
 
-.attribute-roll:hover .die-label {
+.attribute-card:hover .die-label,
+.attribute-card:focus-within .die-label {
     color: var(--accent-hover);
 }
 
@@ -264,11 +319,24 @@ textarea {
     font-weight: 700;
 }
 
+.die-label,
+.roll-button strong {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.5rem;
+    padding: .1rem .45rem;
+    border: 1px solid var(--accent-line);
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    text-align: center;
+}
+
 .die-label {
     color: var(--accent);
     font-size: 1.35rem;
     font-weight: 800;
-    transition: color .15s;
+    transition: color var(--motion);
 }
 
 .attribute-points {
@@ -283,17 +351,12 @@ textarea {
     text-align: center;
 }
 
-/* Cartões de perícias. */
-.skill-grid {
+/* Grade compartilhada por perícias e salvaguardas. */
+.skill-grid,
+.save-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-    gap: .65rem;
-}
-
-.skill-card {
-    display: flex;
-    align-items: center;
-    gap: .65rem;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: .75rem;
 }
 
 .roll-button {
@@ -301,20 +364,21 @@ textarea {
     flex: 1;
     align-items: center;
     justify-content: space-between;
-    gap: .5rem;
+    gap: .75rem;
     min-width: 0;
-    padding: .65rem;
+    padding: 0;
     color: var(--text);
     text-align: left;
     background: transparent;
-    border: 1px solid transparent;
-    border-radius: 8px;
+    border: 0;
     cursor: pointer;
 }
 
-.roll-button:hover {
-    background: #292323;
-    border-color: var(--border-strong);
+/* O nome pode quebrar em linhas; o dado nunca comprime. */
+.roll-name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
 }
 
 .roll-button small {
@@ -322,10 +386,16 @@ textarea {
 }
 
 .roll-button strong {
+    flex: 0 0 auto;
     color: var(--accent);
+    transition: color var(--motion);
 }
 
-.roll-button:hover strong {
+/* O cartão inteiro reage ao hover, não apenas o botão interno. */
+.skill-card:hover .roll-button strong,
+.save-card:hover .roll-button strong,
+.skill-card:focus-within .roll-button strong,
+.save-card:focus-within .roll-button strong {
     color: var(--accent-hover);
 }
 
@@ -337,25 +407,12 @@ textarea {
 }
 
 .skill-points input {
-    width: 4rem;
-    padding: .45rem;
+    width: 3.5rem;
+    padding: .5rem;
     text-align: center;
 }
 
 /* Salvaguardas: nome e dado à esquerda, checkbox à direita. */
-.save-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-    gap: .65rem;
-}
-
-.save-card {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: .75rem;
-}
-
 .save-roll {
     flex: 1;
     min-width: 0;
@@ -383,11 +440,20 @@ textarea {
 .magic-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-    gap: 1rem;
+    gap: 1.1rem;
 }
 
 .magic-grid {
     grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.resource-grid > label input {
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.text-block + .text-block {
+    margin-top: 1.25rem;
 }
 
 .panel > label {
@@ -405,7 +471,7 @@ textarea {
     padding: .85rem;
     background: rgba(27, 27, 27, .97);
     border: 1px solid var(--border-strong);
-    border-radius: 12px;
+    border-radius: var(--radius);
     box-shadow: var(--shadow);
     backdrop-filter: blur(8px);
 }
@@ -420,18 +486,34 @@ textarea {
 .log-entry {
     padding: .5rem 0;
     border-top: 1px solid var(--border);
+    animation: log-entry-in .18s ease-out;
+}
+
+@keyframes log-entry-in {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
 }
 
 .log-entry strong {
+    display: inline-flex;
+    justify-content: center;
+    min-width: 2rem;
+    padding: .05rem .4rem;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
     color: var(--accent);
 }
 
 .log-entry.critical strong {
+    background: rgba(228, 154, 68, .12);
     color: var(--critical);
 }
 
 .log-entry.failure strong {
-    color: #d27b7b;
+    background: rgba(210, 123, 123, .12);
+    color: var(--failure);
 }
 
 .log-entry .help,
@@ -440,16 +522,10 @@ textarea {
     font-size: .78rem;
 }
 
-footer {
-    padding: 1rem;
-    color: var(--muted);
-    font-size: .8rem;
-    text-align: center;
-}
-
 /* Ajustes para telas pequenas. */
 @media (max-width: 760px) {
     .topbar {
+        position: static;
         align-items: flex-start;
     }
 
@@ -466,7 +542,7 @@ footer {
     }
 
     .layout {
-        margin-top: 1rem;
+        margin: 1rem auto;
     }
 
     .roll-log {
@@ -486,5 +562,15 @@ footer {
     .save-grid,
     .magic-grid {
         grid-template-columns: 1fr;
+    }
+}
+
+/* Respeita a preferência do sistema por menos movimento. */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        transition-duration: .01ms !important;
     }
 }
